@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2027 港澳舒适旅行地图</title>
+<meta name="description" content="2027 年 1 月香港澳门五日舒适旅行规划：港迪、香港市区、澳门与夜卧回荆门。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="./vendor/leaflet/leaflet.css" />
+<script src="./vendor/leaflet/leaflet.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   Design System — edit :root to change theme
+   ═══════════════════════════════════════════ */
+:root {
+  --bg-primary:    #ffffff;
+  --bg-secondary:  #f5f5f7;
+  --bg-tertiary:   #fbfbfd;
+  --bg-grouped:    #f2f2f7;
+  --bg-elevated:   #ffffff;
+  --text-primary:   #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary:  #aeaeb2;
+  --accent:        #0071e3;
+  --accent-hover:  #0077ed;
+  --tint-red:    #ff3b30;
+  --tint-orange: #ff9500;
+  --tint-green:  #34c759;
+  --tint-blue:   #007aff;
+  --tint-purple: #af52de;
+  --tint-pink:   #ff2d55;
+  --separator:  rgba(60, 60, 67, .12);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:  0 4px 14px rgba(0,0,0,.08);
+  --shadow-lg:  0 8px 30px rgba(0,0,0,.12);
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  20px;
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+               "Helvetica Neue", "Arial", sans-serif;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.47059;
+  letter-spacing: -0.022em;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Map ── */
+#map { width: 100%; height: 40vh; min-height: 280px; position: sticky; top: 0; z-index: 100; }
+.locate-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+  border: none; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.locate-btn.active { color: #007aff; }
+@keyframes loc-pulse {
+  0%   { transform: scale(1); opacity: .55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.loc-pulse {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: rgba(0,122,255,.25);
+  animation: loc-pulse 1.6s ease-out infinite;
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 6px; padding: 12px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  background: rgba(255,255,255,.85); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px); position: sticky; top: 40vh; z-index: 99;
+  border-bottom: .5px solid var(--separator); scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0; padding: 7px 16px; border-radius: 980px; border: none;
+  background: var(--bg-grouped); color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: all .25s ease;
+  white-space: nowrap; letter-spacing: -0.01em;
+}
+.tab:active { transform: scale(.96); }
+.tab.active { background: var(--accent); color: #fff; }
+
+/* ── Main content ── */
+.content { max-width: 680px; margin: 0 auto; padding: 16px 16px calc(24px + var(--safe-bottom)); }
+
+/* ── Overview ── */
+.hero { text-align: center; padding: 28px 20px 20px; }
+.hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.hero .subtitle { font-size: 17px; color: var(--text-secondary); margin-top: 6px; font-weight: 400; }
+
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.info-card { background: var(--bg-elevated); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+.info-card .label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
+.info-card .value { font-size: 15px; font-weight: 600; line-height: 1.4; }
+
+/* ── Section headers ── */
+.section-head { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .03em; padding: 20px 0 8px; }
+
+/* ── Day header ── */
+.day-head { padding: 20px 0 12px; }
+.day-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.day-head p { font-size: 15px; color: var(--text-secondary); margin-top: 2px; }
+
+/* ── Route bar ── */
+.route-bar { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; box-shadow: var(--shadow-sm); font-size: 13px; color: var(--text-secondary); line-height: 1.7; white-space: pre-line; }
+.route-bar strong { color: var(--text-primary); }
+
+/* ── Timeline ── */
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 7px; top: 20px; bottom: 20px; width: 1.5px; background: var(--separator); }
+.tl-item { position: relative; margin-bottom: 10px; }
+.tl-dot { position: absolute; left: -20px; top: 18px; width: 10px; height: 10px; border-radius: 50%; z-index: 1; box-shadow: 0 0 0 3px var(--bg-secondary); }
+.tl-dot.food    { background: var(--tint-red); }
+.tl-dot.spot    { background: var(--tint-blue); }
+.tl-dot.hotel   { background: var(--tint-orange); }
+.tl-dot.drink   { background: var(--tint-purple); }
+.tl-dot.transport { background: var(--text-tertiary); }
+
+/* ── Card ── */
+.card { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); transition: box-shadow .25s ease; cursor: pointer; }
+.card:active { box-shadow: var(--shadow-md); }
+.card .time { font-size: 12px; font-weight: 600; color: var(--text-tertiary); letter-spacing: .01em; }
+.card .name { font-size: 17px; font-weight: 600; margin: 2px 0 4px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+.card .desc { font-size: 14px; color: var(--text-secondary); line-height: 1.45; }
+
+/* Badge */
+.badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; }
+.badge.food   { background: rgba(255,59,48,.1);  color: var(--tint-red); }
+.badge.spot   { background: rgba(0,122,255,.1);  color: var(--tint-blue); }
+.badge.drink  { background: rgba(175,82,222,.1); color: var(--tint-purple); }
+
+/* Budget */
+.budget { display: inline-block; margin-top: 6px; padding: 3px 10px; background: var(--bg-grouped); border-radius: var(--radius-sm); font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+/* Payment */
+.pays { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.pay { font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+.pay.ok  { background: rgba(52,199,89,.1);  color: var(--tint-green); }
+.pay.no  { background: rgba(255,59,48,.08); color: var(--tint-red); }
+.pay.idk { background: rgba(255,149,0,.1);  color: var(--tint-orange); }
+
+/* Links row */
+.links { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 8px 14px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; border: none; cursor: pointer;
+  text-decoration: none !important; transition: filter .2s;
+}
+.btn:active { filter: brightness(.9); }
+.btn.nav    { background: var(--accent); color: #fff; }
+.btn.xhs    { background: #ff2442; color: #fff; }
+.btn.dp     { background: #ffa700; color: #fff; }
+.btn.rsv    { background: var(--tint-green); color: #fff; }
+
+/* Action Sheet */
+.as-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.35); backdrop-filter: blur(2px);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.as-overlay.show { opacity: 1; pointer-events: auto; }
+.as-sheet {
+  width: 100%; max-width: 420px;
+  padding: 0 8px 34px;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.22,1,.36,1);
+}
+.as-overlay.show .as-sheet { transform: translateY(0); }
+.as-group {
+  background: rgba(255,255,255,.88); backdrop-filter: blur(20px);
+  border-radius: 14px; overflow: hidden; margin-bottom: 8px;
+}
+.as-group .as-item {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px; font-size: 18px; color: #007aff; font-weight: 500;
+  border: none; background: none; width: 100%; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.as-group .as-item + .as-item { border-top: .5px solid rgba(0,0,0,.12); }
+.as-group .as-item:active { background: rgba(0,0,0,.06); }
+.as-cancel { font-weight: 600; }
+
+/* Details — default open */
+.details {
+  margin-top: 10px; padding-top: 10px;
+  border-top: .5px solid var(--separator);
+  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+}
+.details.closed { display: none; }
+
+/* ── Overview day list ── */
+.day-list .card { margin-bottom: 8px; }
+.day-list .card .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* ── Payment summary ── */
+.pay-summary { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); font-size: 13px; line-height: 1.7; margin-bottom: 10px; }
+.pay-summary h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.pay-summary .warn { color: var(--tint-red); }
+.pay-summary .ok-text { color: var(--tint-green); }
+
+/* ── Legend ── */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 0; font-size: 12px; color: var(--text-secondary); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ── Leaflet overrides ── */
+.leaflet-popup-content-wrapper { border-radius: var(--radius-md) !important; box-shadow: var(--shadow-lg) !important; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; }
+.leaflet-popup-content { font-size: 14px !important; line-height: 1.5 !important; margin: 12px 14px !important; }
+.leaflet-popup-content a { color: var(--accent) !important; }
+.leaflet-popup-tip { background: #fff !important; }
+.leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; font-size: 16px !important; border-radius: 10px !important; background: rgba(255,255,255,.85) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; border: .5px solid var(--separator) !important; color: var(--text-primary) !important; }
+.leaflet-control-zoom { border-radius: 12px !important; overflow: hidden; box-shadow: var(--shadow-md) !important; border: none !important; }
+.leaflet-control-attribution { font-size: 9px !important; opacity: .5; }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+<div class="tabs" id="tabs"></div>
+<div class="content" id="content"></div>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Hotel and Days data                 ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+const HOTEL = { name: '香港迪士尼探索家度假酒店', lat: 22.3120, lng: 114.0421 };
+
+const DAYS = [
+  { id: 0, label: '总览', color: '#0071e3', locations: [] },
+  { id: 1, label: 'D1', date: '1 月 10 日｜周日', title: '广州南 → 港迪酒店：只赶路，不赶景点', color: '#ef6c57', locations: [
+    { name: '广州南站', lat: 22.9885, lng: 113.2701, type: 'transport', time: '10:30', desc: '提前约 60 分钟到站；12306 选广州南 → 香港西九龙的直达 G 车。', detail: '建议目标：11:40–12:20 发车、二等座 D+F 两连座。2027 年 1 月 10 日班次尚未开售，12 月 27 日左右在 12306 以当天实际时刻为准。\n带好办理车票时使用的港澳通行证；跨境高铁为证件电子客票。', pay: { alipay: 1, wechat: 1, card: 1 }, dianping: false },
+    { name: '香港西九龙站', lat: 22.3034, lng: 114.1603, type: 'transport', time: '约 13:10', desc: '一地两检后直接走连接通道到九龙站，别绕去地面叫车。', detail: '西九龙站到九龙站约步行 12 分钟；从九龙站坐东涌线往东涌方向，到欣澳站换迪士尼线。总地铁时间约 35–45 分钟。\n若过关排队超过 30 分钟，不抢时间，仍按地铁去酒店。', pay: { octopus: 1, alipay: 1, wechat: 1, card: 0.5 }, dianping: false },
+    { name: '欣澳站 → 迪士尼站', lat: 22.3320, lng: 114.0290, type: 'transport', time: '约 14:10', desc: '欣澳换乘粉色迪士尼线；下车后接酒店免费穿梭巴士。', detail: '支付推荐：两人各自一张成人八达通最省心；备用可各用一个独立的支付宝/微信乘车码。支持感应 Visa、Mastercard、银联信用卡的闸机并非每个口都设，且同一张卡不能两人共用。', pay: { octopus: 1, alipay: 1, wechat: 1, card: 0.5 }, dianping: false },
+    { name: '香港迪士尼探索家度假酒店', lat: 22.3120, lng: 114.0421, type: 'hotel', time: '15:00', desc: '入住、放下行李、逛四个主题庭园；今天不进园。', detail: '截图确认：1 月 10 日入住、1 月 11 日 11:00 前退房。若房间未好，可先寄存行李，先吃饭或逛酒店。\n今晚优先恢复体力，为明天完整港迪留能量。', pay: { card: 1, alipay: 1, wechat: 1 }, dianping: false },
+    { name: '雲龍軒 Dragon Wind', lat: 22.3119, lng: 114.0420, type: 'food', time: '17:30', desc: '第一晚主推：酒店内坐下来吃中式晚餐，少走路也有仪式感。', budget: '建议提前订位', detail: '主推 17:30 的第一轮，吃完还可回房或到海边步道散步。酒店住客可尽早预约；官方目前列晚餐 17:30–22:30，出发前务必复核。\n备选：酒店的 World of Color 或 Chart Room Café，原则是不为一顿饭再换区。', pay: { card: 1, alipay: 1, wechat: 1 }, xhsKeyword: '香港迪士尼探索家度假酒店 雲龍軒', dianpingKeyword: '香港迪士尼 雲龍軒', reserve: 'https://www.hongkongdisneyland.com/en-cn/dining/disney-explorers-lodge/dragon-wind/' }
+  ]},
+  { id: 2, label: 'D2', date: '1 月 11 日｜周一', title: '港迪全天：把体力留给项目、演出和夜间城堡', color: '#6c63ff', locations: [
+    { name: '探索家酒店 Bell Services', lat: 22.3120, lng: 114.0421, type: 'hotel', time: '07:50', desc: '退房后把两个大箱子寄在酒店，只背园内小包。', detail: '不要带行李去乐园，也不要一早先送九龙酒店，会损失最重要的开园时段。\n晚上看完夜间秀，搭酒店穿梭巴士回这里取箱，再直接打车去九龙维景酒店；这是全程唯一明确建议打车的一段。', dianping: false },
+    { name: '香港迪士尼乐园入口', lat: 22.3130, lng: 114.0413, type: 'spot', time: '开园前 45 分钟', desc: '按官方 App 当天开园时间到门口；先看演出表与等候时间。', detail: '1 月 11 日是周一、避开元旦高峰，但港迪 2027 的开放时间和维护项目尚未发布。\n只把“冰雪奇缘世界、迷离大宅、夜间城堡秀”当作必做，其他按等候时间取舍。', dianping: false },
+    { name: '冰雪奇缘世界', lat: 22.3139, lng: 114.0417, type: 'spot', time: '开园后', desc: '第一优先：Frozen Ever After；另一项目排队低于 30 分钟再坐。', detail: '先玩项目、后拍照。若 Frozen Ever After 显示超过 60 分钟，再考虑购买单项 Disney Premier Access；不默认买高价全套。\n1 月 5 日起官方已宣布阿伦黛尔冬日庆典，正好在你们到访期间。', dianping: false },
+    { name: '迷离大宅 Mystic Manor', lat: 22.3113, lng: 114.0465, type: 'spot', time: '11:30', desc: '港迪独有的室内项目，顺路接午餐，不要错过。', detail: '若此时等候时间很短，可与灰熊山谷项目互换；不用机械卡点。\n手机随时用官方 App 看实时等待，体力优先于刷全项目。', dianping: false },
+    { name: '大冒险家餐厅 Explorer’s Club', lat: 22.3115, lng: 114.0460, type: 'food', time: '12:15', desc: '园内午餐主推：就在迷离庄园旁，主题强、动线不回头。', budget: '预留 60–75 分钟', detail: '官方目前列为可手机点餐的园内餐厅，菜式覆盖亚洲与西式；比为了网红店横穿乐园舒服。\n如 2027 仍有“半自助餐 + Momentous 观赏区”组合且时间合适，可把它升级为晚餐；否则午餐来这里最稳。', pay: { card: 1, alipay: 1, wechat: 1 }, xhsKeyword: '香港迪士尼 大冒险家餐厅', dianpingKeyword: '香港迪士尼 大冒险家餐厅', reserve: 'https://www.hongkongdisneyland.com/dining/hong-kong-disneyland-park/explorers-club-restaurant/' },
+    { name: '狮子王庆典 / 米奇与奇幻之书', lat: 22.3126, lng: 114.0436, type: 'spot', time: '13:45–16:30', desc: '二选一或看当日场次；演出是休脚时间，不是加塞任务。', detail: '每场开演前约 20–30 分钟到场即可；当天场次以官方 App 为准。\n下午可补灰熊山谷、钢铁侠/蚁侠，或把时间留给达菲朋友拍照，三者不要全都硬刷。', dianping: false },
+    { name: '皇室宴会厅或当日最快快餐', lat: 22.3131, lng: 114.0425, type: 'food', time: '17:30', desc: '早吃、少排队；晚上不被正餐束缚，才能看夜间秀。', budget: '以官方 App 实时开放店铺为准', detail: '优先手机点餐或就近选当前排队最短的快餐。今天“吃得快”比“吃得多”更重要。\n若午餐已买半自助餐组合，晚间只吃小食即可。', pay: { card: 1, alipay: 1, wechat: 1 }, xhsKeyword: '香港迪士尼 皇室宴会厅', dianpingKeyword: '香港迪士尼 皇室宴会厅' },
+    { name: '梦想城堡 Momentous 观赏区', lat: 22.3133, lng: 114.0425, type: 'spot', time: '夜间秀前 45–60 分钟', desc: '今晚唯一必须留的等候：用舒适的站位换完整收尾。', detail: '显示时间、演出与观赏区安排均以 2027 年 1 月 11 日官方 App 为准。\n如果当日有价格合理的单项夜间秀保留观赏位，可以买；否则提早到主街或城堡前即可。', dianping: false },
+    { name: '香港九龙维景酒店 Metropark Hotel Kowloon', lat: 22.3191, lng: 114.1727, type: 'hotel', time: '约 22:30', desc: '从探索家酒店取箱后直达；深夜不建议拖箱换三次地铁。', detail: '截图确认：1 月 11 日入住、1 月 12 日 12:00 前退房。请提前向酒店说明预计深夜入住。\n推荐路线：乐园 → 酒店穿梭巴士 → 探索家酒店取箱 → 出租车到维景酒店。', pay: { card: 1, alipay: 1, wechat: 1 }, dianping: false }
+  ]},
+  { id: 3, label: 'D3', date: '1 月 12 日｜周二', title: '香港一条经典城市线 → 氹仔：下午不折返', color: '#16a085', locations: [
+    { name: '九龙维景酒店寄存行李', lat: 22.3191, lng: 114.1727, type: 'hotel', time: '09:30', desc: '退房后把行李留前台，只带港澳通行证和小包。', detail: '今天只走中环—尖沙咀这一条城市主线；不要再塞旺角、铜锣湾、太平山三条线。\n若起晚，直接删掉太古广场/商场，保留中环、天星小轮、维港。', dianping: false },
+    { name: '中环 Central', lat: 22.2819, lng: 114.1580, type: 'spot', time: '10:15', desc: '从旺角站坐荃湾线到中环；走老街、半山扶梯一带。', detail: '第一段是“真实香港城市感”，步行坡多但可随时停咖啡。\n路线：中环站 → 半山扶梯短段 → 大馆；不用一路走到顶。', pay: { octopus: 1, alipay: 1, wechat: 1, card: 0.5 }, dianping: false },
+    { name: '大馆 Tai Kwun', lat: 22.2811, lng: 114.1547, type: 'spot', time: '11:00', desc: '中环最适合两人慢逛、拍照、坐下的历史建筑群。', detail: '午餐就近解决，不追远店；留 75–90 分钟最舒适。雨天也能成立。', dianping: false },
+    { name: '中环码头 → 天星小轮', lat: 22.2852, lng: 114.1586, type: 'transport', time: '13:30', desc: '坐船过维港去尖沙咀，是今天最值得保留的“交通即体验”。', detail: '到尖沙咀后只走海旁和文化中心外侧，不进大型商场。\n若天气很冷/下雨，改乘地铁到尖沙咀，少吹海风。', pay: { octopus: 1, cash: 0.5 }, dianping: false },
+    { name: '尖沙咀海滨长廊', lat: 22.2939, lng: 114.1697, type: 'spot', time: '14:00', desc: '白天看维港全景，拍完就回酒店，不把体力透支到澳门。', detail: '从尖沙咀站回旺角约 10 分钟地铁；不要为等夜景拖到傍晚，澳门才是今晚的目的地。', dianping: false },
+    { name: '九龙维景酒店取行李', lat: 22.3191, lng: 114.1727, type: 'hotel', time: '15:30', desc: '取箱、上洗手间、喝水后直接打车去上环码头。', detail: '两只行李箱时不建议旺角→上环全程地铁转线：拖箱步行和码头时间比车费更消耗体力。\n叫出租车/网约车留 35–45 分钟缓冲。', dianping: false },
+    { name: '上环港澳码头', lat: 22.2887, lng: 114.1504, type: 'transport', time: '16:25', desc: '目标船：17:30 左右直达澳门氹仔码头；至少开航前 30 分钟入闸。', detail: '优先 Cotai Water Jet 的“香港上环 → 澳门氹仔”直航，抵达后离安达仕最近。当前时刻表有 17:30 班，2027 船期须在出发前复核后再订。\n若无合适氹仔直航，宁愿选稍后直航，也不要先去外港再折返。', pay: { card: 1, alipay: 1, wechat: 1 }, dianping: false },
+    { name: '澳门氹仔客运码头', lat: 22.1637, lng: 113.5782, type: 'transport', time: '约 18:40', desc: '入境后优先搭银河免费巴士到银河，再转安达仕接驳。', detail: '银河当前列氹仔码头 ↔ 银河约 20 分钟、安达仕 ↔ 银河约 5–10 分钟的免费接驳；晚间班次以现场为准。\n如果等候超过 15 分钟，直接打车去安达仕，别在第一晚为省小钱站着耗。', pay: { alipay: 1, wechat: 1, cash: 0.5 }, dianping: false },
+    { name: '澳门安达仕酒店 Andaz Macau', lat: 22.1423, lng: 113.5652, type: 'hotel', time: '约 19:30', desc: '入住、吃附近轻晚餐、早睡；第二天才是澳门主玩日。', detail: '截图确认：1 月 12 日入住、1 月 14 日 11:00 前退房。\n今晚不安排赌场或远程夜游：你们未满 21 岁，澳门赌场依法不能进入。', pay: { card: 1, alipay: 1, wechat: 1 }, dianping: false }
+  ]},
+  { id: 4, label: 'D4', date: '1 月 13 日｜周三', title: '澳门路氹三大地标：巴黎人、威尼斯人、伦敦人', color: '#e67e22', locations: [
+    { name: '澳门安达仕酒店慢早餐', lat: 22.1423, lng: 113.5652, type: 'hotel', time: '09:30', desc: '睡到自然醒、慢早餐；10:30 左右直接打车去巴黎人。', detail: '今天不去半岛、不坐公交；整个白天只玩路氹核心酒店群，主打拍照、室内建筑和表演。', dianping: false },
+    { name: '澳门巴黎人 The Parisian Macao', lat: 22.1430, lng: 113.5674, type: 'spot', time: '10:45', desc: '先拍铁塔外景与花园；上午人流和光线通常更友好。', detail: '铁塔观景台当前 12:00 开放，先拍外部不空等。只想拍照就不必上塔；若想登高，下午从威尼斯人回程时再上。', dianping: false },
+    { name: '澳门威尼斯人 The Venetian Macao', lat: 22.1487, lng: 113.5619, type: 'spot', time: '11:40', desc: '圣马可广场、室内运河、穹顶，一站解决午餐与休脚。', detail: '从巴黎人平缓步行可到。想坐贡多拉就把它当作今天唯一排队项目：有合适时段再坐，没有就看运河与街头表演，体验仍完整。', dianping: false },
+    { name: '威尼斯人午餐', lat: 22.1485, lng: 113.5621, type: 'food', time: '12:20', desc: '直接在威尼斯人内选不排队的一家，饭后继续室内逛。', budget: '按当日餐厅选择', detail: '午餐不设唯一网红店；两人吃饱、坐够 60 分钟，比排队更值。若贡多拉排队太长，顺势把时间留给下午茶。', pay: { card: 1, alipay: 1, wechat: 1 }, xhsKeyword: '澳门威尼斯人 餐厅 路氹', dianpingKeyword: '澳门威尼斯人 餐厅' },
+    { name: '巴黎铁塔观景台（可选）', lat: 22.1428, lng: 113.5675, type: 'spot', time: '13:35', desc: '只在想登高时进入；不想再走就跳过。', budget: '当前全层票 MOP/HKD 98，临期复核', detail: '当前可上 6、7、37 楼，12:00–23:00、22:15 最后入场；节假日或天气可能调整。这个点是“可选加分”，绝不为它压缩休息。', reserve: 'https://hk.parisianmacao.com/amenities/eiffel-tower.html', dianping: false },
+    { name: '澳门伦敦人 The Londoner Macao', lat: 22.1454, lng: 113.5685, type: 'spot', time: '14:25', desc: '红电话亭、外立面、皇家马车与水晶金殿，轻松拍照。', detail: '从巴黎人步行即到。下午不安排购物清单，预留足够坐下、喝咖啡和整理照片的时间。', dianping: false },
+    { name: '伦敦人下午茶/咖啡休息', lat: 22.1456, lng: 113.5681, type: 'food', time: '15:30', desc: '用两小时把步数清零，等 18:00 表演。', detail: '这一段是体力阀门：累了就在伦敦人内坐着；不累才补拍街景。下雨、降温时完全不用改路线。', pay: { card: 1, alipay: 1, wechat: 1 }, xhsKeyword: '澳门伦敦人 下午茶', dianpingKeyword: '澳门伦敦人 下午茶' },
+    { name: '皇家卫兵换岗 Changing of the Guard', lat: 22.1458, lng: 113.5682, type: 'spot', time: '18:00', desc: '周三的主秀：提前约 20 分钟进水晶金殿。', detail: '官方当前周二至周四为 18:00、20:30；本行程取 18:00，出发前以 2027 当日公告复核。看完马上吃晚饭，动线不折返。', reserve: 'https://www.londonermacao.com/macau-attractions.html', dianping: false },
+    { name: '伦敦人晚餐 + 外墙声光汇演', lat: 22.1452, lng: 113.5688, type: 'food', time: '19:00–19:40', desc: '就近快速晚餐，19:30 看第一场外墙灯光后回安达仕。', detail: '当前声光汇演每晚 19:30–23:30 整点一场；只看第一场就打车回酒店，明早还要轻游半岛。你们未满 21 岁，澳门赌场依法不能进入，不排进路线。', pay: { card: 1, alipay: 1, wechat: 1 }, xhsKeyword: '澳门伦敦人 声光秀', dianpingKeyword: '澳门伦敦人 餐厅' },
+    { name: 'teamLab SuperNature（替换项）', lat: 22.1480, lng: 113.5615, type: 'spot', time: '—', desc: '如果更爱沉浸式展览，把它替换掉贡多拉/下午茶其中一段。', budget: '当前成人票 MOP/HKD 288，临期复核', detail: '威尼斯人金光会展内；当前每日 11:00–19:00、18:15 截止进场。不要同一天叠加贡多拉、上塔、teamLab 三项，否则会从舒适游变成赶场。', reserve: 'https://www.venetianmacao.com/entertainment/teamlab.html', dianping: false }
+  ]},
+  { id: 5, label: 'D5', date: '1 月 14 日｜周四', title: '澳门老城轻游 → 横琴 → 广州北夜卧', color: '#34495e', locations: [
+    { name: '安达仕退房与寄存', lat: 22.1423, lng: 113.5652, type: 'hotel', time: '08:40', desc: '提前退房，两个大箱子交 Bell Desk，只背白天小包。', detail: '请提前向酒店确认可否寄到约 12:00。上午老城不拖箱，是今天能玩得舒服的关键。', dianping: false },
+    { name: '议事亭前地 Senado Square', lat: 22.1936, lng: 113.5394, type: 'spot', time: '09:10', desc: '澳门老城主入口：街景、波浪地砖和葡式建筑。', detail: '从安达仕直接打车约 20–30 分钟；到这里后全程步行，别再加远点。今天只留最精华的一小块。', dianping: false },
+    { name: '玫瑰堂与恋爱巷', lat: 22.1933, lng: 113.5406, type: 'spot', time: '09:45', desc: '从议事亭前地顺走到大三巴的安静拍照段。', detail: '从主街拐进小巷，人少时比大三巴台阶更出片；走累就咖啡店坐一下，不必照表打卡。', dianping: false },
+    { name: '大三巴牌坊', lat: 22.1972, lng: 113.5401, type: 'spot', time: '10:30', desc: '澳门老城的标志收尾；拍完即回，不在拥挤处耗。', detail: '控制在 20–30 分钟。若起晚、下雨或人潮太大，直接删掉这一段并回酒店拿行李，不动后续过关时间。', dianping: false },
+    { name: '澳门安达仕取行李', lat: 22.1423, lng: 113.5652, type: 'hotel', time: '11:45', desc: '打车回酒店，取箱、补水、洗手间后立即出发。', detail: '从老城回安达仕预留 25–30 分钟；不在半岛边走边买手信，最后购物留给车站必要补给。', dianping: false },
+    { name: '横琴口岸', lat: 22.1245, lng: 113.5472, type: 'transport', time: '12:20', desc: '安达仕直接打车去横琴，过关后前往珠海站。', detail: '过关后珠海站并不紧贴横琴口岸，继续打车约 20–30 分钟；全段预留 80 分钟以上，不买卡点车次。', pay: { alipay: 1, wechat: 1, cash: 0.5 }, dianping: false },
+    { name: '珠海站 → 广州南站', lat: 22.2146, lng: 113.5472, type: 'transport', time: '14:00–15:30', desc: '选任一衔接宽松的 C/D/G 车；车程通常约 1 小时。', detail: '不要预设具体车次：2027 时刻表未开售。原则是到广州南后仍有至少 3.5 小时缓冲去广州北，才算舒适。\n二等座 D+F 连座即可，补水、充电、整理卧铺包。', pay: { alipay: 1, wechat: 1, card: 1 }, dianping: false },
+    { name: '广州北站', lat: 23.3916, lng: 113.2194, type: 'transport', time: '17:30 左右到达', desc: '广州南到广州北直接打车；吃热晚餐、洗漱、候车。', detail: '舒适优先不要去广州南周边逛。当前运行图可参考 K922 约 19:50 从广州北开往荆门；2027 年务必以 12306 为准。两人优先同一软卧包厢，软卧无票再选硬卧下铺。', pay: { alipay: 1, wechat: 1, card: 1 }, dianping: false },
+    { name: '广州北 → 荆门 夜卧', lat: 23.3916, lng: 113.2194, type: 'transport', time: '优先 K922 晚班', desc: '睡一夜回荆门；拒绝凌晨换乘。', detail: '1 月 14 日的票约在 2026 年 12 月 31 日开放，先抢“广州北 → 荆门”的直达软卧；车次和时刻可能调整。\n上车前：刷牙、换保暖袜、厚外套当枕边保暖层，贵重物品和通行证放贴身小包。', dianping: false }
+  ]}
+];
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Overview tab content                ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+function overviewContent() {
+  return `
+<div class="hero"><h1>港澳 5 天游 · 两人舒适版</h1><p class="subtitle">2027.01.10–01.14｜港迪、香港城市、澳门新旧地标并重；所有“班次”在开售后复核</p></div>
+<p><a class="btn" href="./guide.html">阅读完整旅行攻略</a></p>
+<div class="info-grid">
+  <div class="info-card"><div class="label">固定酒店</div><div class="value">探索家 1 晚 · 九龙维景 1 晚 · 澳门安达仕 2 晚</div></div>
+  <div class="info-card"><div class="label">交通主线</div><div class="value">广州南 → 西九龙 → 港迪 → 上环 → 氹仔 → 横琴 → 广州北</div></div>
+  <div class="info-card"><div class="label">香港地铁</div><div class="value">一人一张八达通；手机乘车码作备份</div></div>
+  <div class="info-card"><div class="label">体力策略</div><div class="value">每天只一个主区域；澳门分路氹地标与半岛老城两天</div></div>
+</div>
+<div class="section-head">行程概览</div>
+<div class="day-list">${DAYS.slice(1).map(d=>`<div class="card" onclick="go(${d.id})"><div class="name"><span class="dot" style="background:${d.color}"></span>${d.label} · ${d.title}</div><div class="desc">${d.date}</div></div>`).join('')}</div>
+<div class="section-head">先记住这 5 件事</div>
+<div class="card"><div class="name">① 港澳签注要各自有效</div><div class="desc">香港一次、澳门一次都要有剩余次数；港澳通行证全程随身。香港不需要填写入/离境卡；澳门若收到入境凭条请留到离境。</div></div>
+<div class="card"><div class="name">② 车票尚未开售，先存“时间窗”</div><div class="desc">跨境高铁通常提前 15 天；1/10 广州南→西九龙约 12/27 抢，1/14 广州北→荆门约 12/31 抢。班次不承诺，直接车+宽松缓冲才是优先级。</div></div>
+<div class="card"><div class="name">③ 两人各自支付，不共用一张卡</div><div class="desc">香港：各买一张成人八达通最稳；支付宝/微信乘车码和感应信用卡可做备份。澳门公交支持支付宝、微信、银联 App；短程出租车用于拖箱和跨区。</div></div>
+<div class="card"><div class="name">④ 你们 20 岁，不要把赌场写进路线</div><div class="desc">澳门赌场法定入场年龄为 21 岁；银河的商场、餐厅、酒店接驳与外部夜景都不受影响。</div></div>
+<div class="card"><div class="name">⑤ 1 月穿衣核心：分层 + 鞋舒服</div><div class="desc">香港 1 月常态约 15–19°C，但冷空气可明显更低。港迪穿长袖内搭 + 卫衣/抓绒 + 可收纳防风轻羽绒、长裤和已磨合的运动鞋；不要新鞋、短裙配单鞋或厚重长大衣。</div></div>
+<div class="section-head">图例</div>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-red)"></div>餐厅</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-blue)"></div>景点</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-purple)"></div>酒吧</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-orange)"></div>酒店</div>
+</div>`;
+}
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  ENGINE — Do not modify below unless customizing behavior   ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+const map = L.map('map', { center: [HOTEL.lat || 35.69, HOTEL.lng || 139.74], zoom: 12, zoomControl: false, attributionControl: true });
+L.control.zoom({ position: 'topright' }).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' }).addTo(map);
+
+/* ── Geolocation ── */
+const LocateControl = L.Control.extend({
+  options: { position: 'bottomright' },
+  onAdd() {
+    const btn = L.DomUtil.create('button', 'locate-btn');
+    btn.innerHTML = '📍';
+    btn.title = '我的位置';
+    L.DomEvent.disableClickPropagation(btn);
+    btn.addEventListener('click', () => {
+      btn.classList.add('active');
+      map.locate({ setView: true, maxZoom: 15 });
+    });
+    this._btn = btn;
+    return btn;
+  }
+});
+new LocateControl().addTo(map);
+let locMarker, locCircle;
+map.on('locationfound', e => {
+  const r = e.accuracy / 2;
+  if (locMarker) { locMarker.setLatLng(e.latlng); locCircle.setLatLng(e.latlng).setRadius(r); }
+  else {
+    locMarker = L.marker(e.latlng, {
+      icon: L.divIcon({ className:'', html:'<div style="width:14px;height:14px;border-radius:50%;background:#007aff;border:2.5px solid #fff;box-shadow:0 0 6px rgba(0,122,255,.5)"></div><div class="loc-pulse" style="position:absolute;top:0;left:0"></div>', iconSize:[14,14], iconAnchor:[7,7] }),
+      zIndexOffset: 2000
+    }).addTo(map);
+    locCircle = L.circle(e.latlng, { radius: r, color: '#007aff', fillColor: '#007aff', fillOpacity: .08, weight: 1 }).addTo(map);
+  }
+});
+map.on('locationerror', () => {});
+
+function icon(color, emoji) {
+  return L.divIcon({ className: '', html: `<div style="width:28px;height:28px;border-radius:50%;background:${color};border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.18)">${emoji||''}</div>`, iconSize: [28,28], iconAnchor: [14,14], popupAnchor: [0,-16] });
+}
+
+if (HOTEL.lat) L.marker([HOTEL.lat, HOTEL.lng], { icon: icon('#ff9500','🏨'), zIndexOffset: 1000 }).addTo(map).bindPopup(`<b>${HOTEL.name}</b>`);
+
+let markers = [], polylines = [];
+const emojis = { food:'🍽️', spot:'📍', hotel:'🏨', transport:'🚃', drink:'🍺' };
+
+function clearMap() { markers.forEach(m=>map.removeLayer(m)); polylines.forEach(p=>map.removeLayer(p)); markers=[]; polylines=[]; }
+
+function showDay(idx) {
+  clearMap();
+  if (idx === 0) {
+    const pts = [];
+    DAYS.forEach(d => d.locations.forEach(l => { if(l.lat) pts.push([l.lat,l.lng]); }));
+    if(pts.length) map.fitBounds(pts, {padding:[30,30]});
+    DAYS.slice(1).forEach(d => {
+      d.locations.filter(l=>l.time!=='—').forEach(l => {
+        const m = L.circleMarker([l.lat,l.lng], { radius:4, fillColor:d.color, color:'#fff', weight:1.5, fillOpacity:.9 }).addTo(map).bindPopup(`<b>${l.name}</b><br><span style="color:#86868b">${d.label}</span>`);
+        markers.push(m);
+      });
+    });
+    return;
+  }
+  const day = DAYS.find(d=>d.id===idx);
+  if(!day) return;
+  const coords = [];
+  day.locations.forEach(l => {
+    if(!l.lat) return;
+    const m = L.marker([l.lat,l.lng], { icon: icon(day.color, emojis[l.type]||'📌') }).addTo(map);
+    const gmapQ = l.gmap||encodeURIComponent(l.name);
+    m.bindPopup(`<b>${l.name}</b>${l.time!=='—'?'<br><span style="color:#86868b">'+l.time+'</span>':''}<br>${l.desc}${l.budget?'<br><span style="color:#ff9500">'+l.budget+'</span>':''}<br><a href="#" onclick="event.preventDefault();openAS('${l.name.replace(/'/g,"\\'")}',${l.lat},${l.lng},'${gmapQ}')">📍 导航</a>${l.xhs?' · <a href="'+l.xhs+'" target="_blank">📕 小红书</a>':''}`);
+    markers.push(m);
+    if(l.time!=='—') coords.push([l.lat,l.lng]);
+  });
+  if(coords.length>1) { const pl = L.polyline(coords, { color:day.color, weight:2.5, opacity:.5, dashArray:'6,5' }).addTo(map); polylines.push(pl); }
+  if(coords.length) map.fitBounds(coords, { padding:[40,40], maxZoom:14 });
+}
+
+// ══════════ RENDER ══════════
+function payChips(pay) {
+  if(!pay) return '';
+  let h = '<div class="pays">';
+  const m = { cash:'现金', card:'银行卡', octopus:'八达通', alipay:'支付宝', wechat:'微信' };
+  for(const [k,label] of Object.entries(m)) {
+    if(pay[k]!==undefined) { const c = pay[k]===1?'ok':pay[k]===0.5?'idk':'no'; h += `<span class="pay ${c}">${label}</span>`; }
+  }
+  return h+'</div>';
+}
+
+// ── 运行环境检测：在第三方 App 的 WebView 里，自定义 scheme 基本会被拦截 ──
+const IN_APP_WEBVIEW = (() => {
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return /micromessenger|xhs|xhsdiscover|discover\/|tiktok|aweme|weibo|qq\/|qqbrowser|alipayclient|dingtalk|lark|feishu|ucbrowser|baiduboxapp|toutiao|newsarticle/.test(ua);
+})();
+
+function xhsKeyword(loc) {
+  if(loc.xhsKeyword) return loc.xhsKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function xhsAppUrl(loc) { return `xhsdiscover://search/result?keyword=${encodeURIComponent(xhsKeyword(loc))}&target_search=notes&source=deeplink`; }
+function xhsWebUrl(loc) { return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(xhsKeyword(loc))}&source=web_explore_feed`; }
+
+function dpKeyword(loc) {
+  if(loc.dianpingKeyword) return loc.dianpingKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function dpAppUrl(loc) { return `dianping://searchshoplist?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+function dpWebUrl(loc) { return `https://m.dianping.com/searchshop?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+
+window._extLocs = {};
+DAYS.forEach(d => d.locations.forEach(l => { window._extLocs[`${d.id}::${l.name}`] = l; }));
+window._xhsLocs = window._extLocs;
+
+function openExt(key, kind) {
+  const loc = window._extLocs[key]; if(!loc) return false;
+  if (IN_APP_WEBVIEW) {
+    window.location.href = kind==='dp' ? dpWebUrl(loc) : xhsWebUrl(loc);
+  } else {
+    window.location.href = kind==='dp' ? dpAppUrl(loc) : xhsAppUrl(loc);
+  }
+  return false;
+}
+function openXhs(key) { return openExt(key, 'xhs'); }
+function openDp(key)  { return openExt(key, 'dp'); }
+
+function locCard(loc, dayIdx) {
+  const dot = loc.type==='food'?'food':loc.type==='spot'?'spot':loc.type==='drink'?'drink':loc.type==='hotel'?'hotel':'transport';
+  const bdg = loc.type==='food'?'<span class="badge food">餐</span>':loc.type==='spot'?'<span class="badge spot">景</span>':loc.type==='drink'?'<span class="badge drink">饮</span>':'';
+  const uid = `d${dayIdx}-${DAYS[dayIdx].locations.indexOf(loc)}`;
+  const locKey = `${dayIdx}::${loc.name}`;
+  const gmapQ = loc.gmap||encodeURIComponent(loc.name);
+  let lnk = `<button class="btn nav" onclick="openAS('${loc.name.replace(/'/g,"\\'")}',${loc.lat},${loc.lng},'${gmapQ}')">🧭 高德地图</button>`;
+  if(loc.xhs||loc.xhsKeyword) {
+    const xhsHref = IN_APP_WEBVIEW ? xhsWebUrl(loc) : xhsAppUrl(loc);
+    const xhsLabel = IN_APP_WEBVIEW ? '📕 小红书' : '📕 小红书 App';
+    lnk += `<a href="${xhsHref}" onclick="return openXhs('${locKey.replace(/'/g,"\\'")}')" class="btn xhs">${xhsLabel}</a>`;
+  }
+  const dpEnabled = loc.dianping !== false &&
+    (loc.dianping || loc.dianpingKeyword || loc.type==='food' || loc.type==='drink');
+  if(dpEnabled) {
+    const dpHref = IN_APP_WEBVIEW ? dpWebUrl(loc) : dpAppUrl(loc);
+    const dpLabel = IN_APP_WEBVIEW ? '🍜 大众点评' : '🍜 大众点评 App';
+    lnk += `<a href="${dpHref}" onclick="return openDp('${locKey.replace(/'/g,"\\'")}')" class="btn dp">${dpLabel}</a>`;
+  }
+  if(loc.reserve) lnk += `<a href="${loc.reserve}" target="_blank" class="btn rsv">📅 预约</a>`;
+  return `<div class="tl-item"><div class="tl-dot ${dot}"></div><div class="card" onclick="if(!event.target.closest('.btn,.links'))toggle('${uid}')"><div class="time">${loc.time!=='—'?loc.time:'备选'}</div><div class="name">${bdg} ${loc.name}</div><div class="desc">${loc.desc}</div>${loc.budget?'<div class="budget">'+loc.budget+'</div>':''}${payChips(loc.pay)}<div class="links">${lnk}</div>${loc.detail?'<div class="details" id="'+uid+'">'+loc.detail.replace(/\n/g,'<br>')+'</div>':''}</div></div>`;
+}
+
+function renderDay(idx) {
+  const d = DAYS.find(x=>x.id===idx); if(!d) return '';
+  const main = d.locations.filter(l=>l.time!=='—');
+  const alt = d.locations.filter(l=>l.time==='—');
+  let h = `<div class="day-head"><h2>${d.title}</h2><p>${d.date}</p></div>`;
+  if(main.length) { h += '<div class="section-head">行程</div><div class="timeline">'; main.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  if(alt.length) { h += '<div class="section-head">备选</div><div class="timeline">'; alt.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  return h;
+}
+
+// ══════════ NAV ══════════
+let cur = 0;
+const tabsEl = document.getElementById('tabs');
+const contentEl = document.getElementById('content');
+
+DAYS.forEach(d => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (d.id===0?' active':'');
+  btn.dataset.day = d.id;
+  btn.textContent = d.label;
+  tabsEl.appendChild(btn);
+});
+
+function go(idx) {
+  cur = idx;
+  tabsEl.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', +t.dataset.day===idx));
+  contentEl.innerHTML = idx===0 ? overviewContent() : renderDay(idx);
+  showDay(idx);
+  contentEl.scrollTo({top:0});
+  const tab = tabsEl.querySelector(`[data-day="${idx}"]`);
+  if(tab) tab.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+}
+
+function toggle(id) { const el=document.getElementById(id); if(el) el.classList.toggle('closed'); }
+
+tabsEl.addEventListener('click', e => { const t=e.target.closest('.tab'); if(t) go(+t.dataset.day); });
+
+go(0);
+
+/* ── Action Sheet for Navigation ── */
+const asOverlay = document.createElement('div');
+asOverlay.className = 'as-overlay';
+asOverlay.innerHTML = `<div class="as-sheet">
+  <div class="as-group" id="as-opts"></div>
+  <div class="as-group"><button class="as-item as-cancel" onclick="closeAS()">取消</button></div>
+</div>`;
+document.body.appendChild(asOverlay);
+asOverlay.addEventListener('click', e => { if (e.target === asOverlay) closeAS(); });
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+function amapAppUrl(name, lat, lng) {
+  const scheme = IS_IOS ? 'iosamap' : 'androidamap';
+  return `${scheme}://viewMap?sourceApplication=trip&poiname=${encodeURIComponent(name)}&lat=${lat}&lon=${lng}&dev=0`;
+}
+function amapWebUrl(name, lat, lng) {
+  return `https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(name)}&src=trip&coordinate=wgs84&callnative=1`;
+}
+function openAmap(name, lat, lng) {
+  if (IN_APP_WEBVIEW) { window.open(amapWebUrl(name, lat, lng)); return; }
+  window.location.href = amapAppUrl(name, lat, lng);
+}
+
+function openAS(name, lat, lng, gmap) {
+  // 高德网页链接可在没有安装 App 时显示地点；安装后会尝试拉起高德。
+  window.open(amapWebUrl(name, lat, lng), '_blank');
+}
+function closeAS() { asOverlay.classList.remove('show'); }
+</script>
+</body>
+</html>
